@@ -15,36 +15,16 @@ struct VideoView: NSViewRepresentable {
     }
 }
 
-struct ContentView: View {
-    @EnvironmentObject var model: AppModel
-
-    var body: some View {
-        NavigationSplitView {
-            List(selection: $model.selected) {
-                ForEach(Array(model.cameras.enumerated()), id: \.element.id) { i, cam in
-                    HStack {
-                        Label(cam.name, systemImage: "video")
-                        Spacer()
-                        if i < 9 {
-                            Text("⌘\(i + 1)").font(.caption).foregroundStyle(.tertiary)
-                        }
-                    }
-                    .tag(cam.id)
-                }
-            }
-            .navigationSplitViewColumnWidth(min: 160, ideal: 190)
-        } detail: {
-            LiveView(session: model.session,
-                     title: model.cameras.first { $0.id == model.selected }?.name ?? "",
-                     connectionError: model.connectionError)
-        }
-    }
-}
-
+/// The whole window: video edge to edge. Status shows while not live; the
+/// title and controls appear on hover.
 struct LiveView: View {
+    @ObservedObject var model: AppModel
     @ObservedObject var session: LiveSession
-    let title: String
-    let connectionError: String?
+    @State private var hovering = false
+
+    private var title: String {
+        model.cameras.first { $0.id == model.selected }?.name ?? ""
+    }
 
     var body: some View {
         ZStack {
@@ -54,41 +34,47 @@ struct LiveView: View {
 
             VStack {
                 HStack {
-                    StatusBadge(status: session.status, error: connectionError)
                     Spacer()
-                    Text(title)
-                        .font(.headline)
-                        .padding(.horizontal, 10).padding(.vertical, 5)
-                        .background(.black.opacity(0.5), in: Capsule())
-                        .foregroundStyle(.white)
+                    if session.status != .live || model.connectionError != nil || hovering {
+                        StatusBadge(status: session.status, error: model.connectionError)
+                    }
                 }
                 Spacer()
-                HStack {
-                    if session.reconnects > 0 {
-                        Text("\(session.reconnects) reconnects")
-                            .font(.caption).foregroundStyle(.white.opacity(0.6))
+                if hovering {
+                    HStack(spacing: 12) {
+                        Button { model.step(-1) } label: { Image(systemName: "chevron.left") }
+                            .help("Previous camera (⌘[)")
+                        Text(title).font(.headline)
+                        Button { model.step(1) } label: { Image(systemName: "chevron.right") }
+                            .help("Next camera (⌘])")
+                        Spacer()
+                        if session.reconnects > 0 {
+                            Text("\(session.reconnects) reconnects")
+                                .font(.caption).foregroundStyle(.white.opacity(0.6))
+                        }
+                        Button { session.muted.toggle() } label: {
+                            Image(systemName: session.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                                .frame(width: 18)
+                        }
+                        .help(session.muted ? "Unmute (⇧⌘M)" : "Mute (⇧⌘M)")
+                        Button { session.reconnect() } label: { Image(systemName: "arrow.clockwise") }
+                            .help("Reconnect (⌘R)")
                     }
-                    Spacer()
-                    Button {
-                        session.muted.toggle()
-                    } label: {
-                        Image(systemName: session.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                            .frame(width: 18)
-                    }
-                    .help(session.muted ? "Unmute (⇧⌘M)" : "Mute (⇧⌘M)")
-                    Button {
-                        session.reconnect()
-                    } label: {
-                        Image(systemName: "arrow.clockwise")
-                    }
-                    .help("Reconnect (⌘R)")
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .background(.black.opacity(0.55), in: Capsule())
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.white)
                 }
-                .buttonStyle(.borderless)
-                .foregroundStyle(.white)
             }
-            .padding(12)
+            .padding(10)
         }
-        .frame(minWidth: 480, minHeight: 270)
+        .frame(minWidth: 320, minHeight: 180)
+        .onHover { hovering = $0 }
+        .animation(.easeOut(duration: 0.15), value: hovering)
+        .onChange(of: session.videoSize) { _, size in
+            // Keep the window the video's shape, so there are no black bars.
+            model.window?.contentAspectRatio = size
+        }
     }
 }
 

@@ -2,29 +2,44 @@ import AppKit
 import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        // URLs that launch the app arrive before SwiftUI's scene is up.
+        NSAppleEventManager.shared().setEventHandler(
+            self,
+            andSelector: #selector(handleURL(_:reply:)),
+            forEventClass: AEEventClass(kInternetEventClass),
+            andEventID: AEEventID(kAEGetURL)
+        )
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Lets `swift run` show a regular app with a Dock icon and menu bar.
         NSApp.setActivationPolicy(.regular)
-        NSApp.activate(ignoringOtherApps: true)
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    @objc private func handleURL(_ event: NSAppleEventDescriptor, reply: NSAppleEventDescriptor) {
+        guard let s = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue,
+              let url = URL(string: s) else { return }
+        MainActor.assumeIsolated { AppModel.shared.handle(url) }
+    }
 }
 
 @main
 struct RingViewApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    @StateObject private var model = AppModel()
-    @AppStorage("floatOnTop") private var floatOnTop = false
+    @StateObject private var model = AppModel.shared
 
     var body: some Scene {
-        WindowGroup("Ring") {
-            ContentView()
-                .environmentObject(model)
-                .onAppear { applyFloat() }
-                .onChange(of: floatOnTop) { applyFloat() }
+        Window("Ring", id: "main") {
+            LiveView(model: model, session: model.session)
+                .background(WindowAccessor { model.window = $0 })
+                .ignoresSafeArea()
         }
-        .defaultSize(width: 1100, height: 650)
+        .windowStyle(.hiddenTitleBar)
+        .windowLevel(.floating)
+        .defaultSize(width: 640, height: 360)
         .commands {
             CommandMenu("Camera") {
                 ForEach(Array(model.cameras.prefix(9).enumerated()), id: \.element.id) { i, cam in
@@ -39,10 +54,10 @@ struct RingViewApp: App {
                 Divider()
                 Button("Reconnect") { model.session.reconnect() }
                     .keyboardShortcut("r", modifiers: .command)
-                Button(model.session.muted ? "Unmute" : "Mute") { model.session.muted.toggle() }
+                Button("Mute / Unmute") { model.session.muted.toggle() }
                     .keyboardShortcut("m", modifiers: [.command, .shift])
-                Toggle("Float on Top", isOn: $floatOnTop)
-                    .keyboardShortcut("t", modifiers: [.command, .option])
+                Button("Hide and Stop") { model.hideWindow() }
+                    .keyboardShortcut("h", modifiers: [.command, .shift])
             }
         }
 
@@ -50,12 +65,25 @@ struct RingViewApp: App {
             SettingsView().environmentObject(model)
         }
     }
+}
 
-    private func applyFloat() {
+/// Hands the hosting NSWindow to the model and sets it up as an always-on-top
+/// viewer: floats on every Space and over full-screen apps, drags by its body.
+struct WindowAccessor: NSViewRepresentable {
+    let onWindow: (NSWindow) -> Void
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
         DispatchQueue.main.async {
-            for w in NSApp.windows where w.isVisible && !(w.identifier?.rawValue.contains("Settings") ?? false) {
-                w.level = floatOnTop ? .floating : .normal
-            }
+            guard let w = view.window else { return }
+            w.level = .floating
+            w.collectionBehavior.formUnion([.canJoinAllSpaces, .fullScreenAuxiliary])
+            w.isMovableByWindowBackground = true
+            w.titlebarAppearsTransparent = true
+            onWindow(w)
         }
+        return view
     }
+
+    func updateNSView(_ nsView: NSView, context: Context) {}
 }

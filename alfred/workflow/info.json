@@ -1,0 +1,98 @@
+{
+  "bundleid": "com.drselump14.ringview",
+  "name": "RingView",
+  "category": "Productivity",
+  "description": "Control the RingView live camera window",
+  "createdby": "drselump14",
+  "webaddress": "",
+  "version": "0.1.0",
+  "disabled": false,
+  "readme": "Keyword: ring. Pick a camera or a control. Talks to RingView through ringview:// URLs.",
+  "objects": [
+    {
+      "uid": "6C73131E-AC4F-4C14-8BA9-0077740CFE17",
+      "type": "alfred.workflow.input.scriptfilter",
+      "version": 3,
+      "config": {
+        "keyword": "ring",
+        "withspace": true,
+        "argumenttype": 1,
+        "argumenttrimmode": 0,
+        "argumenttreatemptyqueryasnil": true,
+        "alfredfiltersresults": true,
+        "alfredfiltersresultsmatchmode": 0,
+        "title": "Ring cameras",
+        "subtext": "Show a camera or control RingView",
+        "runningsubtext": "loading",
+        "type": 0,
+        "script": "/usr/bin/python3 filter.py \"$1\"",
+        "scriptargtype": 1,
+        "scriptfile": "",
+        "escaping": 102,
+        "queuedelaycustom": 3,
+        "queuedelayimmediatelyinitially": true,
+        "queuedelaymode": 0,
+        "queuemode": 1
+      }
+    },
+    {
+      "uid": "E2FED3D1-14C5-4DF4-B4C4-12BBFF84F301",
+      "type": "alfred.workflow.action.script",
+      "version": 2,
+      "config": {
+        "type": 0,
+        "script": "cmd=\"$1\"\nif ! open -g \"ringview://$cmd\" 2>/dev/null; then\n  echo \"RingView not installed (run scripts/bundle.sh --install)\"\nfi",
+        "scriptfile": "",
+        "scriptargtype": 1,
+        "escaping": 102,
+        "concurrently": false
+      }
+    },
+    {
+      "uid": "14A5FAB2-2DFE-4CF8-AF3A-4B120F55878C",
+      "type": "alfred.workflow.output.notification",
+      "version": 1,
+      "config": {
+        "output": 0,
+        "sticky": false,
+        "title": "RingView",
+        "text": "{query}",
+        "lastpathcomponent": false,
+        "onlyshowifquerypopulated": true,
+        "removeextension": false
+      }
+    }
+  ],
+  "connections": {
+    "6C73131E-AC4F-4C14-8BA9-0077740CFE17": [
+      {
+        "destinationuid": "E2FED3D1-14C5-4DF4-B4C4-12BBFF84F301",
+        "modifiers": 0,
+        "modifiersubtext": "",
+        "vitoclose": false
+      }
+    ],
+    "E2FED3D1-14C5-4DF4-B4C4-12BBFF84F301": [
+      {
+        "destinationuid": "14A5FAB2-2DFE-4CF8-AF3A-4B120F55878C",
+        "modifiers": 0,
+        "modifiersubtext": "",
+        "vitoclose": false
+      }
+    ]
+  },
+  "uidata": {
+    "6C73131E-AC4F-4C14-8BA9-0077740CFE17": {
+      "xpos": 50,
+      "ypos": 50
+    },
+    "E2FED3D1-14C5-4DF4-B4C4-12BBFF84F301": {
+      "xpos": 300,
+      "ypos": 50
+    },
+    "14A5FAB2-2DFE-4CF8-AF3A-4B120F55878C": {
+      "xpos": 550,
+      "ypos": 50
+    }
+  }
+}

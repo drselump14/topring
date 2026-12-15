@@ -1,25 +1,30 @@
 import AppKit
 import Foundation
 
-struct Camera: Identifiable, Hashable {
+struct Camera: Identifiable, Hashable, Codable {
     let id: String   // entity_id
     let name: String
 }
 
 @MainActor
 final class AppModel: ObservableObject {
+    static let shared = AppModel()
+
     @Published private(set) var cameras: [Camera] = []
     @Published private(set) var connectionError: String?
     @Published var selected: String? {
         didSet {
             UserDefaults.standard.set(selected, forKey: "lastCamera")
             session.show(selected)
+            writeCache()
         }
     }
 
     let session = LiveSession()
+    weak var window: NSWindow?
     private var client: HAClient?
     private var wsAttempt = 0
+    private var pendingCommands: [URL] = []
 
     init() {
         let center = NSWorkspace.shared.notificationCenter
@@ -92,13 +97,92 @@ final class AppModel: ObservableObject {
             }
             cams.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
             cameras = cams
+            writeCache()
             if selected == nil || !cams.contains(where: { $0.id == selected }) {
                 let last = UserDefaults.standard.string(forKey: "lastCamera")
                 selected = cams.first(where: { $0.id == last })?.id ?? cams.first?.id
             }
+            replayPending()
         } catch {
             connectionError = "Could not list cameras: \(error.localizedDescription)"
         }
+    }
+
+    // MARK: Remote control (ringview:// URLs, used by the Alfred workflow)
+
+    /// ringview://show[/<camera>]   show the window (and switch camera)
+    /// ringview://camera/<camera>   switch camera (entity_id or name)
+    /// ringview://hide              hide and stop streaming
+    /// ringview://toggle            show / hide
+    /// ringview://next | prev | mute | reconnect | quit
+    func handle(_ url: URL) {
+        guard url.scheme == "ringview" else { return }
+        let command = (url.host ?? "").lowercased()
+        let arg = url.pathComponents.dropFirst().joined(separator: "/").removingPercentEncoding ?? ""
+
+        // Camera names are not known until HA answers; replay afterwards.
+        if (command == "camera" || (command == "show" && !arg.isEmpty)) && cameras.isEmpty {
+            pendingCommands.append(url)
+            if command == "show" { showWindow() }
+            return
+        }
+
+        switch command {
+        case "show":
+            if !arg.isEmpty { selectCamera(matching: arg) }
+            showWindow()
+        case "camera":
+            selectCamera(matching: arg)
+            showWindow()
+        case "hide":
+            hideWindow()
+        case "toggle":
+            if window?.isVisible == true && !NSApp.isHidden { hideWindow() } else { showWindow() }
+        case "next": step(1); showWindow()
+        case "prev", "previous": step(-1); showWindow()
+        case "mute": session.muted.toggle()
+        case "reconnect": session.reconnect(); showWindow()
+        case "quit": NSApp.terminate(nil)
+        default: log("unknown command: \(url.absoluteString)")
+        }
+    }
+
+    func selectCamera(matching query: String) {
+        let q = query.lowercased()
+        let match = cameras.first { $0.id.lowercased() == q }
+            ?? cameras.first { $0.name.lowercased() == q }
+            ?? cameras.first { $0.name.lowercased().hasPrefix(q) }
+            ?? cameras.first { $0.name.lowercased().contains(q) || $0.id.lowercased().contains(q) }
+        if let match { selected = match.id } else { log("no camera matches \"\(query)\"") }
+    }
+
+    func showWindow() {
+        NSApp.unhide(nil)
+        window?.orderFrontRegardless()
+        if session.status == .idle, selected != nil { session.reconnect() }
+    }
+
+    /// Hiding also stops the stream, so the camera is not kept awake.
+    func hideWindow() {
+        session.stop()
+        NSApp.hide(nil)
+    }
+
+    /// Camera list for the Alfred workflow, so it can list cameras without HA.
+    private func writeCache() {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("RingView", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        struct Cache: Codable { let cameras: [Camera]; let selected: String? }
+        if let data = try? JSONEncoder().encode(Cache(cameras: cameras, selected: selected)) {
+            try? data.write(to: dir.appendingPathComponent("cameras.json"), options: .atomic)
+        }
+    }
+
+    private func replayPending() {
+        let urls = pendingCommands
+        pendingCommands.removeAll()
+        urls.forEach(handle)
     }
 
     func select(index: Int) {

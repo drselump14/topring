@@ -19,6 +19,13 @@ Retries back off from 0.5 s up to 15 s. The last frame stays on screen while it
 reconnects. The HA websocket reconnects on its own as well, and after the Mac
 wakes from sleep.
 
+## Window
+
+One borderless video window, always on top: it floats over other apps, on
+every Space and over full-screen apps, and keeps the video's shape when
+resized. Drag it by the video. Hover to see the camera name and controls;
+status shows only while not live.
+
 ## Run
 
 ```sh
@@ -26,7 +33,7 @@ swift run                     # debug, from the terminal
 scripts/bundle.sh --install   # release build to ~/Applications/RingView.app
 ```
 
-Needs macOS 14+ and Xcode/Swift 5.9+.
+Needs macOS 15+ and Xcode/Swift 5.9+.
 
 ## Configuration
 
@@ -38,6 +45,29 @@ Needs macOS 14+ and Xcode/Swift 5.9+.
 The camera list comes from the entity registry: cameras whose platform is
 `ring`, or every camera when none are found.
 
+## Alfred
+
+`alfred/install.sh` installs the workflow (keyword `ring`): pick a camera or
+Show/Hide, Next, Previous, Mute, Reconnect, Hide and stop, Quit. The camera
+list comes from `~/Library/Application Support/RingView/cameras.json`, which the
+app writes, so the list needs one launch first. After editing
+`alfred/build_info.py`, run it to regenerate `workflow/info.json`.
+
+## URL control
+
+The workflow drives the app with `open -g ringview://…` (launches it if needed):
+
+| URL | Action |
+| --- | --- |
+| `ringview://show[/<camera>]` | Show the window, optionally switching camera |
+| `ringview://camera/<camera>` | Switch camera (entity_id or name, prefix ok) |
+| `ringview://toggle` | Show / hide |
+| `ringview://hide` | Hide and stop streaming |
+| `ringview://next`, `prev` | Next / previous camera |
+| `ringview://mute`, `reconnect`, `quit` | Mute toggle, fresh session, quit |
+
+The scheme is registered by `scripts/bundle.sh --install`.
+
 ## Keys
 
 | Key | Action |
@@ -46,7 +76,7 @@ The camera list comes from the entity registry: cameras whose platform is
 | ⌘] / ⌘[ | Next / previous camera |
 | ⌘R | Reconnect |
 | ⇧⌘M | Mute / unmute (starts muted) |
-| ⌥⌘T | Float window on top |
+| ⇧⌘H | Hide and stop streaming |
 
 Status, reconnects and frame stats are logged to stderr.
 
