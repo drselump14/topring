@@ -16,13 +16,23 @@ def item(title, subtitle, arg, match=None, icon=None):
     return it
 
 
+def showing_now(cache):
+    """Camera streaming now, or None when the app is stopped or gone."""
+    try:
+        os.kill(cache["pid"], 0)
+    except (KeyError, TypeError, OSError):
+        return None
+    return cache.get("showing")
+
+
 def main():
     try:
         with open(CACHE) as f:
             cache = json.load(f)
     except (OSError, ValueError):
-        cache = {"cameras": [], "selected": None}
+        cache = {"cameras": [], "showing": None}
 
+    showing = showing_now(cache)
     items = []
     if not os.path.isdir(APP):
         items.append({"title": "TopRing is not installed",
@@ -30,7 +40,7 @@ def main():
                       "valid": False})
 
     for cam in cache.get("cameras", []):
-        current = cam["id"] == cache.get("selected")
+        current = cam["id"] == showing
         items.append(item(cam["name"],
                           ("● Showing now — " if current else "Show ") + cam["id"],
                           "camera/" + cam["id"],

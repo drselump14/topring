@@ -58,12 +58,15 @@ final class LiveSession: NSObject, ObservableObject {
     @Published private(set) var status: Status = .idle {
         didSet {
             if status != oldValue { log("\(entityID ?? "-"): \(status.label)") }
+            if (status == .idle) != (oldValue == .idle) { onActiveChange?() }
         }
     }
     @Published private(set) var videoSize = CGSize(width: 16, height: 9)
     @Published private(set) var reconnects = 0
     @Published var muted = false { didSet { applyMute() } }
 
+    /// Called when streaming starts or stops, not on reconnects.
+    var onActiveChange: (() -> Void)?
     let renderer = FrameRenderer()
     private(set) var entityID: String?
     var client: HAClient?

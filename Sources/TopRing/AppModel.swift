@@ -24,9 +24,18 @@ final class AppModel: ObservableObject {
     weak var window: NSWindow?
     private var client: HAClient?
     private var wsAttempt = 0
+    /// Set by hideWindow(), so a websocket reconnect does not resume streaming.
+    private var stoppedByHide = false
     private var pendingCommands: [URL] = []
 
     init() {
+        session.onActiveChange = { [weak self] in self?.writeCache() }
+        // Also covers unhiding from the Dock or ⌘-Tab.
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didUnhideNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.resumeIfStopped() }
+        }
         let center = NSWorkspace.shared.notificationCenter
         center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.restartConnection() }
@@ -68,7 +77,7 @@ final class AppModel: ObservableObject {
             self.wsAttempt = 0
             self.connectionError = nil
             Task { await self.loadCameras() }
-            self.session.reconnect()
+            if !self.stoppedByHide { self.session.reconnect() }
         }
         c.onDisconnect = { [weak self] err in
             guard let self, self.client === c else { return }
@@ -169,11 +178,17 @@ final class AppModel: ObservableObject {
     func showWindow() {
         NSApp.unhide(nil)
         window?.orderFrontRegardless()
-        if session.status == .idle, selected != nil { session.reconnect() }
+        resumeIfStopped()
+    }
+
+    private func resumeIfStopped() {
+        stoppedByHide = false
+        if session.status == .idle, selected != nil, client != nil { session.reconnect() }
     }
 
     /// Hiding also stops the stream, so the camera is not kept awake.
     func hideWindow() {
+        stoppedByHide = true
         session.stop()
         NSApp.hide(nil)
     }
@@ -183,8 +198,11 @@ final class AppModel: ObservableObject {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("TopRing", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        struct Cache: Codable { let cameras: [Camera]; let selected: String? }
-        if let data = try? JSONEncoder().encode(Cache(cameras: cameras, selected: selected)) {
+        // `showing` is the camera streaming now, not the last one picked. The
+        // pid lets the workflow ignore it if the app died without cleaning up.
+        struct Cache: Codable { let cameras: [Camera]; let showing: String?; let pid: Int32 }
+        let showing = session.status == .idle ? nil : selected
+        if let data = try? JSONEncoder().encode(Cache(cameras: cameras, showing: showing, pid: getpid())) {
             try? data.write(to: dir.appendingPathComponent("cameras.json"), options: .atomic)
         }
     }
