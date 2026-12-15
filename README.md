@@ -33,7 +33,7 @@ swift run                     # debug, from the terminal
 scripts/bundle.sh --install   # release build to ~/Applications/RingView.app
 ```
 
-Needs macOS 15+ and Xcode/Swift 5.9+.
+Needs macOS 15+ and Swift 6 toolchain (Xcode 16+).
 
 ## Configuration
 
