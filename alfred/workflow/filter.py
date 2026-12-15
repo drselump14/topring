@@ -26,7 +26,7 @@ def main():
     items = []
     if not os.path.isdir(APP):
         items.append({"title": "TopRing is not installed",
-                      "subtitle": "Run scripts/bundle.sh --install in the ring-view repo",
+                      "subtitle": "Run scripts/bundle.sh --install in the topring repo",
                       "valid": False})
 
     for cam in cache.get("cameras", []):
