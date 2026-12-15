@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Lets `swift run` show a regular app with a Dock icon and menu bar.
         NSApp.setActivationPolicy(.regular)
+        AppModel.shared.showWindow()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -36,14 +37,11 @@ struct TopRingApp: App {
     @StateObject private var model = AppModel.shared
 
     var body: some Scene {
-        Window("TopRing", id: "main") {
-            LiveView(model: model, session: model.session)
-                .background(WindowAccessor { model.window = $0 })
-                .ignoresSafeArea()
+        // The video window is a plain NSWindow (ViewerWindow): SwiftUI does not
+        // open its own window scenes when a ringview:// URL launches the app.
+        Settings {
+            SettingsView().environmentObject(model)
         }
-        .windowStyle(.hiddenTitleBar)
-        .windowLevel(.floating)
-        .defaultSize(width: 640, height: 360)
         .commands {
             CommandMenu("Camera") {
                 ForEach(Array(model.cameras.prefix(9).enumerated()), id: \.element.id) { i, cam in
@@ -64,52 +62,35 @@ struct TopRingApp: App {
                     .keyboardShortcut("h", modifiers: [.command, .shift])
             }
         }
-
-        Settings {
-            SettingsView().environmentObject(model)
-        }
     }
 }
 
-/// Hands the hosting NSWindow to the model and sets it up as an always-on-top
-/// viewer: floats on every Space and over full-screen apps, drags by its body.
-struct WindowAccessor: NSViewRepresentable {
-    let onWindow: (NSWindow) -> Void
-
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    /// Closing the video window ends the connection and quits, even when the
-    /// Settings window is still open.
-    final class Coordinator {
-        private var token: NSObjectProtocol?
-
-        func watch(_ window: NSWindow) {
-            token = NotificationCenter.default.addObserver(
-                forName: NSWindow.willCloseNotification, object: window, queue: .main
-            ) { _ in
-                MainActor.assumeIsolated { AppModel.shared.shutdown() }
-                DispatchQueue.main.async { NSApp.terminate(nil) }
-            }
-        }
-
-        deinit {
-            if let token { NotificationCenter.default.removeObserver(token) }
-        }
+/// The always-on-top video window: floats on every Space and over full-screen
+/// apps, drags by its body. Closing it ends the connection and quits, even
+/// when the Settings window is still open.
+final class ViewerWindow: NSWindow, NSWindowDelegate {
+    init(model: AppModel) {
+        super.init(contentRect: NSRect(x: 0, y: 0, width: 640, height: 360),
+                   styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                   backing: .buffered, defer: false)
+        title = "TopRing"
+        titleVisibility = .hidden
+        titlebarAppearsTransparent = true
+        isMovableByWindowBackground = true
+        isReleasedWhenClosed = false
+        isRestorable = false
+        level = .floating
+        collectionBehavior.formUnion([.canJoinAllSpaces, .fullScreenAuxiliary])
+        let host = NSHostingView(rootView: LiveView(model: model, session: model.session).ignoresSafeArea())
+        host.sizingOptions = [.minSize]
+        contentView = host
+        delegate = self
+        center()
+        setFrameAutosaveName("main")
     }
 
-    func makeNSView(context: Context) -> NSView {
-        let view = NSView()
-        DispatchQueue.main.async {
-            guard let w = view.window else { return }
-            w.level = .floating
-            w.collectionBehavior.formUnion([.canJoinAllSpaces, .fullScreenAuxiliary])
-            w.isMovableByWindowBackground = true
-            w.titlebarAppearsTransparent = true
-            context.coordinator.watch(w)
-            onWindow(w)
-        }
-        return view
+    func windowWillClose(_ notification: Notification) {
+        AppModel.shared.shutdown()
+        DispatchQueue.main.async { NSApp.terminate(nil) }
     }
-
-    func updateNSView(_ nsView: NSView, context: Context) {}
 }

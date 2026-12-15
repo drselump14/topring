@@ -21,7 +21,7 @@ final class AppModel: ObservableObject {
     }
 
     let session = LiveSession()
-    weak var window: NSWindow?
+    private(set) var window: NSWindow?
     private var client: HAClient?
     private var wsAttempt = 0
     /// Set by hideWindow(), so a websocket reconnect does not resume streaming.
@@ -176,8 +176,10 @@ final class AppModel: ObservableObject {
     }
 
     func showWindow() {
+        let w = window ?? ViewerWindow(model: self)
+        window = w
         NSApp.unhide(nil)
-        window?.orderFrontRegardless()
+        w.orderFrontRegardless()
         resumeIfStopped()
     }
 
@@ -188,6 +190,8 @@ final class AppModel: ObservableObject {
 
     /// Hiding also stops the stream, so the camera is not kept awake.
     func hideWindow() {
+        // "Hide" launched the app: there is nothing to hide, so do not stay open.
+        guard window != nil else { NSApp.terminate(nil); return }
         stoppedByHide = true
         session.stop()
         NSApp.hide(nil)
