@@ -41,6 +41,16 @@ final class AppModel: ObservableObject {
         connect()
     }
 
+    /// Ends the Ring session and closes the Home Assistant socket for good.
+    func shutdown() {
+        guard let c = client else { return }
+        session.stop()
+        session.client = nil
+        client = nil
+        c.disconnect()
+        log("connection closed")
+    }
+
     private func connect() {
         guard let url = Config.baseURL else {
             connectionError = "Invalid Home Assistant URL — set it in Settings (⌘,)."

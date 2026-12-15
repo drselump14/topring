@@ -24,7 +24,8 @@ wakes from sleep.
 One borderless video window, always on top: it floats over other apps, on
 every Space and over full-screen apps, and keeps the video's shape when
 resized. Drag it by the video. Hover to see the camera name and controls;
-status shows only while not live.
+status shows only while not live. Closing the window ends the connection and
+quits the app.
 
 ## Run
 

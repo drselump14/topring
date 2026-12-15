@@ -17,6 +17,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.regular)
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        MainActor.assumeIsolated { AppModel.shared.shutdown() }
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     @objc private func handleURL(_ event: NSAppleEventDescriptor, reply: NSAppleEventDescriptor) {
@@ -72,6 +76,27 @@ struct TopRingApp: App {
 struct WindowAccessor: NSViewRepresentable {
     let onWindow: (NSWindow) -> Void
 
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    /// Closing the video window ends the connection and quits, even when the
+    /// Settings window is still open.
+    final class Coordinator {
+        private var token: NSObjectProtocol?
+
+        func watch(_ window: NSWindow) {
+            token = NotificationCenter.default.addObserver(
+                forName: NSWindow.willCloseNotification, object: window, queue: .main
+            ) { _ in
+                MainActor.assumeIsolated { AppModel.shared.shutdown() }
+                DispatchQueue.main.async { NSApp.terminate(nil) }
+            }
+        }
+
+        deinit {
+            if let token { NotificationCenter.default.removeObserver(token) }
+        }
+    }
+
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
         DispatchQueue.main.async {
@@ -80,6 +105,7 @@ struct WindowAccessor: NSViewRepresentable {
             w.collectionBehavior.formUnion([.canJoinAllSpaces, .fullScreenAuxiliary])
             w.isMovableByWindowBackground = true
             w.titlebarAppearsTransparent = true
+            context.coordinator.watch(w)
             onWindow(w)
         }
         return view
