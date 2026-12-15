@@ -38,9 +38,22 @@ Needs macOS 15+ and Swift 6 toolchain (Xcode 16+).
 ## Configuration
 
 - **HA URL:** Settings (⌘,). Default `http://homeassistant.local:8123`.
-- **Token:** read from the Keychain item the `ha` CLI saves (`ha token`),
-  `ha_token`. The item name can be changed in Settings.
-  `HA_TOKEN` in the environment overrides it.
+- **Token:** a Home Assistant long-lived access token, read from a Keychain
+  generic password (service `ha_token` by default; change it in Settings).
+  Store one with:
+
+  ```sh
+  security add-generic-password -s ha_token -a token -w   # prompts for the token
+  ```
+
+  `HA_TOKEN` in the environment overrides the Keychain.
+
+Both settings can also be set from the shell:
+
+```sh
+defaults write local.ringview haURL https://homeassistant.example:8123
+defaults write local.ringview keychainService my_ha_token
+```
 
 The camera list comes from the entity registry: cameras whose platform is
 `ring`, or every camera when none are found.

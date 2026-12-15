@@ -2,9 +2,9 @@ import Foundation
 
 /// Where Home Assistant lives and how to authenticate.
 ///
-/// The token is read from the same Keychain item the `ha` CLI and Alfred
-/// workflow use, through /usr/bin/security (which created the item, so no
-/// Keychain prompt). `HA_TOKEN` in the environment wins when set.
+/// The token is a Keychain generic password read through /usr/bin/security.
+/// An item created with `security add-generic-password` already trusts that
+/// tool, so there is no Keychain prompt. `HA_TOKEN` in the environment wins.
 enum Config {
     static let defaultURL = "http://homeassistant.local:8123"
     static let defaultKeychainService = "ha_token"
