@@ -171,7 +171,7 @@ final class AppModel: ObservableObject {
     /// Camera list for the Alfred workflow, so it can list cameras without HA.
     private func writeCache() {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("RingView", isDirectory: true)
+            .appendingPathComponent("TopRing", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         struct Cache: Codable { let cameras: [Camera]; let selected: String? }
         if let data = try? JSONEncoder().encode(Cache(cameras: cameras, selected: selected)) {

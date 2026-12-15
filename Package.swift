@@ -2,14 +2,14 @@
 import PackageDescription
 
 let package = Package(
-    name: "RingView",
+    name: "TopRing",
     platforms: [.macOS(.v15)],
     dependencies: [
         .package(url: "https://github.com/stasel/WebRTC.git", "130.0.0"..<"999.0.0"),
     ],
     targets: [
         .executableTarget(
-            name: "RingView",
+            name: "TopRing",
             dependencies: [.product(name: "WebRTC", package: "WebRTC")],
             linkerSettings: [
                 // WebRTC is a dynamic framework: find it next to the binary

@@ -62,7 +62,7 @@ final class LiveSession: NSObject, ObservableObject {
     }
     @Published private(set) var videoSize = CGSize(width: 16, height: 9)
     @Published private(set) var reconnects = 0
-    @Published var muted = true { didSet { applyMute() } }
+    @Published var muted = false { didSet { applyMute() } }
 
     let renderer = FrameRenderer()
     private(set) var entityID: String?

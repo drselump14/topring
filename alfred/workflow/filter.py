@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Alfred script filter for RingView: cameras from the app's cache + controls."""
+"""Alfred script filter for TopRing: cameras from the app's cache + controls."""
 import json
 import os
 import sys
 
-CACHE = os.path.expanduser("~/Library/Application Support/RingView/cameras.json")
-APP = os.path.expanduser("~/Applications/RingView.app")
+CACHE = os.path.expanduser("~/Library/Application Support/TopRing/cameras.json")
+APP = os.path.expanduser("~/Applications/TopRing.app")
 
 
 def item(title, subtitle, arg, match=None, icon=None):
@@ -25,7 +25,7 @@ def main():
 
     items = []
     if not os.path.isdir(APP):
-        items.append({"title": "RingView is not installed",
+        items.append({"title": "TopRing is not installed",
                       "subtitle": "Run scripts/bundle.sh --install in the ring-view repo",
                       "valid": False})
 
@@ -43,10 +43,10 @@ def main():
         item("Mute / Unmute", "Toggle camera audio", "mute", "mute unmute audio sound"),
         item("Reconnect", "Start a fresh live session", "reconnect", "reconnect refresh reload"),
         item("Hide and stop", "Hide the window and stop streaming", "hide", "hide stop"),
-        item("Quit RingView", "Quit the app", "quit", "quit exit close"),
+        item("Quit TopRing", "Quit the app", "quit", "quit exit close"),
     ]
     if not cache.get("cameras"):
-        items.insert(0, item("Open RingView", "Camera list appears after the first launch", "show", "open show"))
+        items.insert(0, item("Open TopRing", "Camera list appears after the first launch", "show", "open show"))
 
     json.dump({"items": items}, sys.stdout)
 

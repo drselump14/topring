@@ -27,12 +27,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 @main
-struct RingViewApp: App {
+struct TopRingApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var model = AppModel.shared
 
     var body: some Scene {
-        Window("Ring", id: "main") {
+        Window("TopRing", id: "main") {
             LiveView(model: model, session: model.session)
                 .background(WindowAccessor { model.window = $0 })
                 .ignoresSafeArea()

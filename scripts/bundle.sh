@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Build RingView.app (release) and optionally install it to ~/Applications.
-#   scripts/bundle.sh            -> build/RingView.app
+# Build TopRing.app (release) and optionally install it to ~/Applications.
+#   scripts/bundle.sh            -> build/TopRing.app
 #   scripts/bundle.sh --install  -> also copy to ~/Applications
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 swift build -c release
 bin="$(swift build -c release --show-bin-path)"
-app="build/RingView.app"
+app="build/TopRing.app"
 
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Frameworks" "$app/Contents/Resources"
-cp "$bin/RingView" "$app/Contents/MacOS/RingView"
+cp "$bin/TopRing" "$app/Contents/MacOS/TopRing"
 # WebRTC ships as a dynamic framework next to the binary.
 cp -R "$bin/WebRTC.framework" "$app/Contents/Frameworks/"
 
@@ -31,10 +31,10 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>RingView</string>
-  <key>CFBundleDisplayName</key><string>Ring</string>
+  <key>CFBundleName</key><string>TopRing</string>
+  <key>CFBundleDisplayName</key><string>TopRing</string>
   <key>CFBundleIdentifier</key><string>local.ringview</string>
-  <key>CFBundleExecutable</key><string>RingView</string>
+  <key>CFBundleExecutable</key><string>TopRing</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.1.0</string>
@@ -58,9 +58,15 @@ echo "Built $app"
 
 if [[ "${1:-}" == "--install" ]]; then
   mkdir -p "$HOME/Applications"
-  rm -rf "$HOME/Applications/RingView.app"
+  # Remove the app's old name, RingView.app, from earlier installs.
+  lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+  if [[ -d "$HOME/Applications/RingView.app" ]]; then
+    "$lsregister" -u "$HOME/Applications/RingView.app" || true
+    rm -rf "$HOME/Applications/RingView.app"
+  fi
+  rm -rf "$HOME/Applications/TopRing.app"
   cp -R "$app" "$HOME/Applications/"
   # Register the ringview:// URL scheme with Launch Services.
-  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$HOME/Applications/RingView.app"
-  echo "Installed ~/Applications/RingView.app"
+  "$lsregister" -f "$HOME/Applications/TopRing.app"
+  echo "Installed ~/Applications/TopRing.app"
 fi

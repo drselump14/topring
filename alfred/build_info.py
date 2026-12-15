@@ -9,14 +9,14 @@ FILTER, ACTION, NOTIFY = (
 
 info = {
     "bundleid": "com.drselump14.ringview",
-    "name": "RingView",
+    "name": "TopRing",
     "category": "Productivity",
-    "description": "Control the RingView live camera window",
+    "description": "Control the TopRing live camera window",
     "createdby": "drselump14",
     "webaddress": "",
     "version": "0.1.0",
     "disabled": False,
-    "readme": "Keyword: ring. Pick a camera or a control. Talks to RingView through ringview:// URLs.",
+    "readme": "Keyword: ring. Pick a camera or a control. Talks to TopRing through ringview:// URLs.",
     "objects": [
         {
             "uid": FILTER,
@@ -31,7 +31,7 @@ info = {
                 "alfredfiltersresults": True,
                 "alfredfiltersresultsmatchmode": 0,
                 "title": "Ring cameras",
-                "subtext": "Show a camera or control RingView",
+                "subtext": "Show a camera or control TopRing",
                 "runningsubtext": "loading",
                 "type": 0,
                 "script": "/usr/bin/python3 filter.py \"$1\"",
@@ -53,7 +53,7 @@ info = {
                 "script": (
                     "cmd=\"$1\"\n"
                     "if ! open -g \"ringview://$cmd\" 2>/dev/null; then\n"
-                    "  echo \"RingView not installed (run scripts/bundle.sh --install)\"\n"
+                    "  echo \"TopRing not installed (run scripts/bundle.sh --install)\"\n"
                     "fi"
                 ),
                 "scriptfile": "",
@@ -69,7 +69,7 @@ info = {
             "config": {
                 "output": 0,
                 "sticky": False,
-                "title": "RingView",
+                "title": "TopRing",
                 "text": "{query}",
                 "lastpathcomponent": False,
                 "onlyshowifquerypopulated": True,

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install/update the RingView Alfred workflow (keyword: ring).
+# Install/update the TopRing Alfred workflow (keyword: ring).
 set -euo pipefail
 cd "$(dirname "$0")"
 prefs=$(defaults read com.runningwithcrayons.Alfred-Preferences syncfolder 2>/dev/null || echo "~/Library/Application Support/Alfred")
@@ -9,5 +9,5 @@ mkdir -p "$dest"
 plutil -convert xml1 -o "$dest/info.plist" workflow/info.json
 cp workflow/filter.py "$dest/filter.py"
 [ -f workflow/icon.png ] && cp workflow/icon.png "$dest/icon.png"
-[ -d "$HOME/Applications/RingView.app" ] || echo "warning: RingView.app missing — run ../scripts/bundle.sh --install"
+[ -d "$HOME/Applications/TopRing.app" ] || echo "warning: TopRing.app missing — run ../scripts/bundle.sh --install"
 echo "Installed to $dest"

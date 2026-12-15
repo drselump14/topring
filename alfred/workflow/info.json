@@ -1,13 +1,13 @@
 {
   "bundleid": "com.drselump14.ringview",
-  "name": "RingView",
+  "name": "TopRing",
   "category": "Productivity",
-  "description": "Control the RingView live camera window",
+  "description": "Control the TopRing live camera window",
   "createdby": "drselump14",
   "webaddress": "",
   "version": "0.1.0",
   "disabled": false,
-  "readme": "Keyword: ring. Pick a camera or a control. Talks to RingView through ringview:// URLs.",
+  "readme": "Keyword: ring. Pick a camera or a control. Talks to TopRing through ringview:// URLs.",
   "objects": [
     {
       "uid": "6C73131E-AC4F-4C14-8BA9-0077740CFE17",
@@ -22,7 +22,7 @@
         "alfredfiltersresults": true,
         "alfredfiltersresultsmatchmode": 0,
         "title": "Ring cameras",
-        "subtext": "Show a camera or control RingView",
+        "subtext": "Show a camera or control TopRing",
         "runningsubtext": "loading",
         "type": 0,
         "script": "/usr/bin/python3 filter.py \"$1\"",
@@ -41,7 +41,7 @@
       "version": 2,
       "config": {
         "type": 0,
-        "script": "cmd=\"$1\"\nif ! open -g \"ringview://$cmd\" 2>/dev/null; then\n  echo \"RingView not installed (run scripts/bundle.sh --install)\"\nfi",
+        "script": "cmd=\"$1\"\nif ! open -g \"ringview://$cmd\" 2>/dev/null; then\n  echo \"TopRing not installed (run scripts/bundle.sh --install)\"\nfi",
         "scriptfile": "",
         "scriptargtype": 1,
         "escaping": 102,
@@ -55,7 +55,7 @@
       "config": {
         "output": 0,
         "sticky": false,
-        "title": "RingView",
+        "title": "TopRing",
         "text": "{query}",
         "lastpathcomponent": false,
         "onlyshowifquerypopulated": true,

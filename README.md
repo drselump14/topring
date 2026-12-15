@@ -1,4 +1,4 @@
-# RingView
+# TopRing
 
 Native macOS app that plays Ring camera live view continuously, through Home
 Assistant. It uses the same path as the HA dashboard's camera card:
@@ -30,7 +30,7 @@ status shows only while not live.
 
 ```sh
 swift run                     # debug, from the terminal
-scripts/bundle.sh --install   # release build to ~/Applications/RingView.app
+scripts/bundle.sh --install   # release build to ~/Applications/TopRing.app
 ```
 
 Needs macOS 15+ and Swift 6 toolchain (Xcode 16+).
@@ -49,7 +49,7 @@ The camera list comes from the entity registry: cameras whose platform is
 
 `alfred/install.sh` installs the workflow (keyword `ring`): pick a camera or
 Show/Hide, Next, Previous, Mute, Reconnect, Hide and stop, Quit. The camera
-list comes from `~/Library/Application Support/RingView/cameras.json`, which the
+list comes from `~/Library/Application Support/TopRing/cameras.json`, which the
 app writes, so the list needs one launch first. After editing
 `alfred/build_info.py`, run it to regenerate `workflow/info.json`.
 
@@ -75,7 +75,7 @@ The scheme is registered by `scripts/bundle.sh --install`.
 | ⌘1 … ⌘9 | Switch camera |
 | ⌘] / ⌘[ | Next / previous camera |
 | ⌘R | Reconnect |
-| ⇧⌘M | Mute / unmute (starts muted) |
+| ⇧⌘M | Mute / unmute (starts unmuted) |
 | ⇧⌘H | Hide and stop streaming |
 
 Status, reconnects and frame stats are logged to stderr.
