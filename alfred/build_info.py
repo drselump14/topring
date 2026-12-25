@@ -130,7 +130,10 @@ def add_camera_keywords(info, cameras):
 ap = argparse.ArgumentParser()
 ap.add_argument("--cameras", help="TopRing cameras.json; adds root-search keywords")
 ap.add_argument("--out", default="workflow/info.json")
+ap.add_argument("--keyword", help="keyword for the camera/control list (default: ring)")
 opts = ap.parse_args()
+if opts.keyword:
+    info["objects"][0]["config"]["keyword"] = opts.keyword
 if opts.cameras:
     try:
         with open(opts.cameras) as f:

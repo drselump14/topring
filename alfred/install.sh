@@ -11,7 +11,9 @@ mkdir -p "$dest"
 # Alfred's main search. Re-run after TopRing has seen new cameras.
 cache="$HOME/Library/Application Support/TopRing/cameras.json"
 tmp=$(mktemp -t topring-info).json
-python3 build_info.py --cameras "$cache" --out "$tmp"
+# Keep a keyword changed in Alfred (e.g. "tr") instead of resetting it to "ring".
+keyword=$(/usr/libexec/PlistBuddy -c "Print :objects:0:config:keyword" "$dest/info.plist" 2>/dev/null || true)
+python3 build_info.py --cameras "$cache" --out "$tmp" ${keyword:+--keyword "$keyword"}
 plutil -convert xml1 -o "$dest/info.plist" "$tmp"
 rm -f "$tmp"
 cp workflow/filter.py "$dest/filter.py"
