@@ -1,5 +1,12 @@
-"""Generates workflow/info.json. Run after editing; install.sh converts it."""
+"""Generates workflow/info.json. Run after editing; install.sh converts it.
+
+With --cameras CACHE --out FILE it also adds one root-search keyword per camera
+from TopRing's camera cache (install.sh does this, so the committed info.json
+stays free of anyone's camera names).
+"""
+import argparse
 import json
+import uuid
 
 FILTER, ACTION, NOTIFY = (
     "6C73131E-AC4F-4C14-8BA9-0077740CFE17",
@@ -88,6 +95,49 @@ info = {
     },
 }
 
-with open("workflow/info.json", "w") as f:
+
+def add_camera_keywords(info, cameras):
+    """One keyword per camera: typing its name in Alfred's main search shows it."""
+    for i, cam in enumerate(cameras):
+        kw = str(uuid.uuid5(uuid.NAMESPACE_URL, "topring-kw-" + cam["id"])).upper()
+        arg = str(uuid.uuid5(uuid.NAMESPACE_URL, "topring-arg-" + cam["id"])).upper()
+        info["objects"] += [
+            {
+                "uid": kw,
+                "type": "alfred.workflow.input.keyword",
+                "version": 1,
+                "config": {
+                    "keyword": cam["name"],
+                    "withspace": False,
+                    "argumenttype": 2,
+                    "text": cam["name"] + " camera",
+                    "subtext": "Show in TopRing",
+                },
+            },
+            {
+                "uid": arg,
+                "type": "alfred.workflow.utility.argument",
+                "version": 1,
+                "config": {"argument": "camera/" + cam["id"], "passthroughargument": False, "variables": {}},
+            },
+        ]
+        info["connections"][kw] = [{"destinationuid": arg, "modifiers": 0, "modifiersubtext": "", "vitoclose": False}]
+        info["connections"][arg] = [{"destinationuid": ACTION, "modifiers": 0, "modifiersubtext": "", "vitoclose": False}]
+        info["uidata"][kw] = {"xpos": 50, "ypos": 200 + i * 120}
+        info["uidata"][arg] = {"xpos": 220, "ypos": 230 + i * 120}
+
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--cameras", help="TopRing cameras.json; adds root-search keywords")
+ap.add_argument("--out", default="workflow/info.json")
+opts = ap.parse_args()
+if opts.cameras:
+    try:
+        with open(opts.cameras) as f:
+            add_camera_keywords(info, json.load(f).get("cameras", []))
+    except (OSError, ValueError):
+        pass
+
+with open(opts.out, "w") as f:
     json.dump(info, f, indent=2)
     f.write("\n")

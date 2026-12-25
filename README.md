@@ -67,6 +67,11 @@ list comes from `~/Library/Application Support/TopRing/cameras.json`, which the
 app writes, so the list needs one launch first. After editing
 `alfred/build_info.py`, run it to regenerate `workflow/info.json`.
 
+`install.sh` also gives each camera from that cache its own keyword, so the
+cameras appear in Alfred's main search without `ring` (type "front" for
+"Front Door"). These keywords exist only in the installed copy, not in the
+committed `info.json`; re-run `install.sh` when the camera list changes.
+
 ## URL control
 
 The workflow drives the app with `open -g ringview://…` (launches it if needed):
